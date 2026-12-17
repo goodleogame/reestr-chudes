@@ -104,11 +104,91 @@
       letter-spacing: 0.6px;
       color: rgba(201, 220, 255, 0.72);
     }
+    /* Кнопка полноэкранного режима в стиле игры */
+    #fullscreen-btn {
+      position: fixed;
+      z-index: 8;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      background: rgba(12, 30, 66, 0.86);
+      color: #f5f0d7;
+      border: 1.5px solid rgba(220, 195, 115, 0.85);
+      border-radius: 8px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+      transition: opacity 0.2s ease, transform 0.15s ease, background 0.15s ease;
+      font-family: inherit;
+      font-weight: 600;
+      -webkit-tap-highlight-color: transparent;
+      /* Портретный смартфон: аккуратная иконка справа под кнопкой «Звук» */
+      top: 30px;
+      right: 10px;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+    }
+    #fullscreen-btn.visible {
+      display: inline-flex;
+    }
+    #fullscreen-btn:hover {
+      background: rgba(22, 52, 108, 0.96);
+      transform: scale(1.04);
+    }
+    #fullscreen-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+    #fullscreen-btn .fs-label {
+      display: none;
+      font-size: 13px;
+      white-space: nowrap;
+    }
+    body.is-fullscreen #fullscreen-btn {
+      top: 10px;
+      opacity: 0.45;
+    }
+    body.is-fullscreen #fullscreen-btn:hover {
+      opacity: 1;
+    }
+    /* На широких экранах ПК кнопка стоит справа внизу на свободном фоне рядом с игрой */
+    @media (min-aspect-ratio: 3/4) {
+      #fullscreen-btn,
+      body.is-fullscreen #fullscreen-btn {
+        top: auto;
+        bottom: 18px;
+        right: 18px;
+        width: auto;
+        height: 40px;
+        padding: 0 14px;
+        opacity: 0.92;
+      }
+      #fullscreen-btn .fs-label {
+        display: inline;
+      }
+    }
   </style>
 </head>
 <body>
   <div id="unity-container">
     <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <button id="fullscreen-btn" type="button" aria-label="На весь экран" title="На весь экран">
+      <svg id="fs-icon-enter" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="15 3 21 3 21 9"></polyline>
+        <polyline points="9 21 3 21 3 15"></polyline>
+        <line x1="21" y1="3" x2="14" y2="10"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+      <svg id="fs-icon-exit" style="display:none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="4 14 10 14 10 20"></polyline>
+        <polyline points="20 10 14 10 14 4"></polyline>
+        <line x1="14" y1="10" x2="21" y2="3"></line>
+        <line x1="3" y1="21" x2="10" y2="14"></line>
+      </svg>
+      <span class="fs-label" id="fs-label">На весь экран</span>
+    </button>
     <div id="loading-overlay">
       <img class="loader-icon" src="favicon.png" alt="Реестр чудес">
       <div class="loader-title">Реестр чудес</div>
@@ -122,10 +202,50 @@
 
   <script src="Build/ReestrChudes_WebGL.loader.js"></script>
   <script>
+    var container = document.querySelector("#unity-container");
     var canvas = document.querySelector("#unity-canvas");
     var overlay = document.querySelector("#loading-overlay");
     var progressFill = document.querySelector("#progress-fill");
     var loadingText = document.querySelector("#loading-text");
+    var fsBtn = document.querySelector("#fullscreen-btn");
+    var fsIconEnter = document.querySelector("#fs-icon-enter");
+    var fsIconExit = document.querySelector("#fs-icon-exit");
+    var fsLabel = document.querySelector("#fs-label");
+
+    function isFullscreenActive() {
+      return !!(document.fullscreenElement || document.webkitFullscreenElement);
+    }
+
+    function canUseFullscreen() {
+      var el = document.documentElement;
+      return !!(document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+             !!(el.requestFullscreen || el.webkitRequestFullscreen);
+    }
+
+    function updateFullscreenUi() {
+      var active = isFullscreenActive();
+      document.body.classList.toggle("is-fullscreen", active);
+      fsIconEnter.style.display = active ? "none" : "block";
+      fsIconExit.style.display = active ? "block" : "none";
+      var label = active ? "Свернуть" : "На весь экран";
+      fsLabel.textContent = label;
+      fsBtn.title = label;
+      fsBtn.setAttribute("aria-label", label);
+    }
+
+    fsBtn.addEventListener("click", function() {
+      if (isFullscreenActive()) {
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+      } else {
+        var target = container || document.documentElement;
+        if (target.requestFullscreen) target.requestFullscreen();
+        else if (target.webkitRequestFullscreen) target.webkitRequestFullscreen();
+      }
+    });
+
+    document.addEventListener("fullscreenchange", updateFullscreenUi);
+    document.addEventListener("webkitfullscreenchange", updateFullscreenUi);
 
     var config = {
       dataUrl: "Build/ReestrChudes_WebGL.data",
@@ -146,6 +266,10 @@
       progressFill.style.width = "100%";
       overlay.classList.add("hidden");
       setTimeout(function() { overlay.style.display = "none"; }, 400);
+      if (canUseFullscreen()) {
+        fsBtn.classList.add("visible");
+        updateFullscreenUi();
+      }
     }).catch(function(message) {
       loadingText.textContent = "Ошибка загрузки: " + message;
     });
