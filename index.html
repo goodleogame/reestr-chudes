@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Реестр чудес</title>
+  <link rel="icon" type="image/png" href="favicon.png">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 25%, #132c5c 0%, #071329 100%);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+      color: #f4f7ff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #unity-container {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #unity-canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      background: #071329;
+    }
+    /* На широких экранах ПК держим уютную портретную рамку 9:16 по центру */
+    @media (min-aspect-ratio: 3/4) {
+      #unity-canvas {
+        width: min(100vw, calc(100vh * 9 / 16));
+        height: 100vh;
+        box-shadow: 0 0 42px rgba(0, 0, 0, 0.65);
+      }
+    }
+    #loading-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at 50% 30%, #153166 0%, #071329 100%);
+      z-index: 10;
+      transition: opacity 0.35s ease;
+      padding: 24px;
+      text-align: center;
+    }
+    #loading-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .loader-icon {
+      width: 96px;
+      height: 96px;
+      margin-bottom: 18px;
+      filter: drop-shadow(0 6px 18px rgba(0, 0, 0, 0.45));
+    }
+    .loader-title {
+      font-size: 26px;
+      font-weight: 700;
+      color: #ffe066;
+      margin-bottom: 8px;
+      letter-spacing: 0.5px;
+    }
+    .loader-sub {
+      font-size: 15px;
+      color: #c9dcff;
+      margin-bottom: 20px;
+      max-width: 90%;
+      word-break: break-word;
+    }
+    .progress-track {
+      width: min(280px, 75vw);
+      height: 14px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.14);
+      border: 1px solid rgba(255, 224, 102, 0.45);
+      overflow: hidden;
+    }
+    #progress-fill {
+      width: 4%;
+      height: 100%;
+      background: linear-gradient(90deg, #ffd24a, #7ef29d);
+      border-radius: 999px;
+      transition: width 0.15s ease;
+    }
+    .loader-credit {
+      position: absolute;
+      bottom: max(20px, env(safe-area-inset-bottom));
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 13px;
+      letter-spacing: 0.6px;
+      color: rgba(201, 220, 255, 0.72);
+    }
+  </style>
+</head>
+<body>
+  <div id="unity-container">
+    <canvas id="unity-canvas" tabindex="-1"></canvas>
+    <div id="loading-overlay">
+      <img class="loader-icon" src="favicon.png" alt="Реестр чудес">
+      <div class="loader-title">Реестр чудес</div>
+      <div class="loader-sub" id="loading-text">Открываем новогодний реестр...</div>
+      <div class="progress-track">
+        <div id="progress-fill"></div>
+      </div>
+      <div class="loader-credit">Alexander Samoilov &copy; 2026</div>
+    </div>
+  </div>
+
+  <script src="Build/ReestrChudes_WebGL.loader.js"></script>
+  <script>
+    var canvas = document.querySelector("#unity-canvas");
+    var overlay = document.querySelector("#loading-overlay");
+    var progressFill = document.querySelector("#progress-fill");
+    var loadingText = document.querySelector("#loading-text");
+
+    var config = {
+      dataUrl: "Build/ReestrChudes_WebGL.data",
+      frameworkUrl: "Build/ReestrChudes_WebGL.framework.js",
+      codeUrl: "Build/ReestrChudes_WebGL.wasm",
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: "Дед Мороз Холдинг",
+      productName: "Реестр чудес",
+      productVersion: "1.0",
+      matchWebGLToCanvasSize: true
+    };
+
+    createUnityInstance(canvas, config, function(progress) {
+      var pct = Math.max(5, Math.round(progress * 100));
+      progressFill.style.width = pct + "%";
+      loadingText.textContent = "Загрузка: " + pct + "%";
+    }).then(function() {
+      progressFill.style.width = "100%";
+      overlay.classList.add("hidden");
+      setTimeout(function() { overlay.style.display = "none"; }, 400);
+    }).catch(function(message) {
+      loadingText.textContent = "Ошибка загрузки: " + message;
+    });
+  </script>
+</body>
+</html>
